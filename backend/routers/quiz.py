@@ -10,6 +10,7 @@ Flux (la partie est tenue par le serveur, le client ne connaît jamais la répon
 import re
 import random
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select, update, delete
@@ -22,8 +23,10 @@ from models.realisation import Realisation
 from models.defi import RealisationProgres
 from routers.defis import (
     _ids_quotidiens_pour, _ids_hebdo_pour, _ids_mensuels_pour,
-    _periode_jour, _periode_hebdo, _periode_mensuel,
+    _ids_speciaux_pour, _periode_jour, _periode_hebdo, _periode_mensuel,
 )
+
+_TZ_HAITI = ZoneInfo("America/Port-au-Prince")
 from models.user import User
 from models.score import Score
 from models.securite import Partie
@@ -32,6 +35,7 @@ from schemas.quiz import (
     DemarrerQuizRequest, DemarrerQuizResponse, ResultatQuizSchema, QuestionResultatSchema,
     UtiliserBonusRequest, UtiliserBonusResponse,
     RepondreRequest, RepondreResponse, TerminerQuizRequest,
+    DemarrerDefiRequest,
 )
 from services.adaptive_selector import selectionner, selectionner_toutes_matieres
 from services import limiteur
@@ -389,14 +393,16 @@ def terminer_quiz(
     ))
 
     # ── Mise à jour des défis actifs ──────────────────────────────────────────
-    today = date.today()
+    today = datetime.now(_TZ_HAITI).date()
     is_perfect = (score_val == len(resultats) and len(resultats) > 0)
-    now_hour = datetime.now().hour
+    now_hour = datetime.now(_TZ_HAITI).hour
 
+    all_special_defis = db.scalars(select(Defi).where(Defi.type == "s")).all()
     all_defi_ids = (
         _ids_quotidiens_pour(today)
         + _ids_hebdo_pour(today)
         + _ids_mensuels_pour(today)
+        + _ids_speciaux_pour(today, all_special_defis)
     )
     defis_actifs = db.scalars(select(Defi).where(Defi.id.in_(all_defi_ids))).all()
 
@@ -413,7 +419,12 @@ def terminer_quiz(
     defi_progres_map = {(r.defi_id, r.periode): r for r in _dp_rows}
 
     _BONUS_XP    = {1: 20, 2: 50, 3: 100}
-    _BONUS_PIECES = {1: 10, 2: 25, 3: 50}
+    _BONUS_PIECES = {
+        "d": {1: 15,  2: 25,  3: 40},
+        "w": {1: 30,  2: 50,  3: 80},
+        "m": {1: 60,  2: 100, 3: 150},
+        "s": {1: 75,  2: 75,  3: 75},
+    }
     xp_bonus_defis     = 0
     pieces_bonus_defis = 0
     defis_completes: list[str] = []
@@ -488,7 +499,7 @@ def terminer_quiz(
         if row.complete and not was_complete:
             defis_completes.append(defi.id)
             bonus_xp     = _BONUS_XP.get(defi.palier, 20)
-            bonus_pieces = _BONUS_PIECES.get(defi.palier, 10)
+            bonus_pieces = _BONUS_PIECES.get(defi.type, {}).get(defi.palier, 10)
             xp_bonus_defis     += bonus_xp
             pieces_bonus_defis += bonus_pieces
             current_user.xp_total     += bonus_xp
@@ -578,4 +589,94 @@ def terminer_quiz(
         pieces_total=current_user.pieces_total,
         niveau_avant=niveau_avant,
         niveau_apres=niveau_apres,
+    )
+
+
+@router.post("/demarrer-defi", response_model=DemarrerQuizResponse)
+def demarrer_defi(
+    body: DemarrerDefiRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Lance un quiz pour un défi spécial actif aujourd'hui (fuseau Haïti)."""
+    defi = db.get(Defi, body.defi_id)
+    if defi is None or defi.type != "s":
+        raise HTTPException(status_code=404, detail="Défi spécial introuvable")
+
+    today = datetime.now(_TZ_HAITI).date()
+    all_special = db.scalars(select(Defi).where(Defi.type == "s")).all()
+    if body.defi_id not in _ids_speciaux_pour(today, all_special):
+        raise HTTPException(status_code=403, detail="Ce défi n'est pas actif aujourd'hui")
+
+    import json as _json
+    filtres = _json.loads(defi.filtres) if defi.filtres else {}
+    mat = filtres.get("mat", 0)
+
+    if isinstance(mat, list):
+        questions_orm = []
+        for mid in mat:
+            questions_orm.extend(_questions_du_chapitre(db, -mid) if mid > 0 else _questions_du_chapitre(db, 0))
+        # dédoublonnage par id
+        seen: set[int] = set()
+        questions_orm = [q for q in questions_orm if not (q.id in seen or seen.add(q.id))]
+        chapitre_id_partie = 0
+    elif mat == 0:
+        questions_orm = _questions_du_chapitre(db, 0)
+        chapitre_id_partie = 0
+    else:
+        questions_orm = _questions_du_chapitre(db, -mat)
+        chapitre_id_partie = -mat
+
+    if len(questions_orm) < 10:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": "Contenu insuffisant pour ce défi",
+                "defi_id": body.defi_id,
+                "nb_questions_dispo": len(questions_orm),
+            },
+        )
+
+    pool = []
+    for q in questions_orm:
+        choix = list(q.choix)
+        random.shuffle(choix)
+        item: dict = {
+            "id": q.id,
+            "chapitre_id": q.chapitre_id,
+            "enonce": q.enonce,
+            "choix": choix,
+            "bonne_reponse": q.bonne_reponse,
+            "explication": q.explication,
+            "niveau_complexite": q.niveau_complexite,
+        }
+        if chapitre_id_partie == 0:
+            item["matiere_id"] = q.chapitre.matiere_id
+        pool.append(item)
+
+    pool = _dedup_pool(pool)
+    stats = _get_stats(db, [q["id"] for q in pool], current_user.id)
+    if chapitre_id_partie == 0:
+        selected = selectionner_toutes_matieres(pool=pool, stats=stats, nb_voulu=body.nb_questions)
+    else:
+        selected = selectionner(pool=pool, stats=stats, nb_voulu=body.nb_questions)
+
+    for q in selected:
+        maitrise = stats.get(q["id"], {}).get("nb_correcte", 0.0)
+        q["xp"]     = calculer_xp_question(maitrise, body.mode_nom)
+        q["pieces"] = calculer_pieces_question(True, body.mode_nom)
+
+    partie = Partie(
+        user_id=current_user.id,
+        mode_nom=body.mode_nom,
+        chapitre_id=chapitre_id_partie,
+        matiere_id=_matiere_de(db, chapitre_id_partie),
+        question_ids=[q["id"] for q in selected],
+        reponses=[],
+    )
+    db.add(partie)
+    db.commit()
+    return DemarrerQuizResponse(
+        partie_id=partie.id,
+        questions=[QuestionQuizSchema(**q) for q in selected],
     )

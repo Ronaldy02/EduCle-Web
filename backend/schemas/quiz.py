@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+
+
 ModeNom = Literal["Révision", "Rush", "Génie", "Bombardement"]
 
 
@@ -54,6 +56,18 @@ class RepondreResponse(BaseModel):
 
 class TerminerQuizRequest(BaseModel):
     partie_id: int
+
+
+class DemarrerDefiRequest(BaseModel):
+    defi_id: str
+    mode_nom: ModeNom
+    nb_questions: int = Field(default=10)
+
+    @model_validator(mode="after")
+    def valider(self) -> "DemarrerDefiRequest":
+        if self.nb_questions not in (10, 20):
+            raise ValueError("nb_questions doit être 10 ou 20")
+        return self
 
 
 class QuestionResultatSchema(BaseModel):
