@@ -1594,11 +1594,6 @@ function palierParticleStyle(i, n) {
   from { box-shadow: 0 0 0 2px rgba(239,68,68,0.7), 0 12px 50px rgba(239,68,68,0.45); }
   to   { box-shadow: 0 0 0 5px rgba(239,68,68,1), 0 14px 80px rgba(239,68,68,0.65); }
 }
-.palier-lv20 .palier-box { animation: palier-glow-20 0.85s ease-in-out infinite alternate; }
-@keyframes palier-glow-20 {
-  from { box-shadow: 0 0 0 2px rgba(255,80,0,0.8), 0 12px 60px rgba(255,80,0,0.55); transform: scale(1); }
-  to   { box-shadow: 0 0 0 6px rgba(255,80,0,1), 0 18px 100px rgba(255,80,0,0.85); transform: scale(1.03); }
-}
 
 .palier-fire {
   font-size: 2.8rem; line-height: 1;
@@ -1610,7 +1605,6 @@ function palierParticleStyle(i, n) {
 }
 .palier-lv10 .palier-fire { font-size: 3.2rem; }
 .palier-lv15 .palier-fire { font-size: 3.6rem; }
-.palier-lv20 .palier-fire { font-size: 4.2rem; }
 
 .palier-label {
   font-size: 1.45rem; font-weight: 900; letter-spacing: 0.05em;
@@ -1619,11 +1613,9 @@ function palierParticleStyle(i, n) {
 }
 .palier-lv10 .palier-label { font-size: 1.6rem; }
 .palier-lv15 .palier-label { font-size: 1.75rem; text-shadow: 0 0 20px rgba(255,80,80,0.9); }
-.palier-lv20 .palier-label { font-size: 2rem; text-shadow: 0 0 30px rgba(255,60,0,1), 0 0 60px rgba(255,80,0,0.5); }
 
 .palier-bonus { font-size: 1rem; font-weight: 700; color: #fbbf24; }
-.palier-lv15 .palier-bonus,
-.palier-lv20 .palier-bonus { font-size: 1.1rem; color: #fde68a; }
+.palier-lv15 .palier-bonus { font-size: 1.1rem; color: #fde68a; }
 
 /* Particules série 20 */
 .palier-particle {
