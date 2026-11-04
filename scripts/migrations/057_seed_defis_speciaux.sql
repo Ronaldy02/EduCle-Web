@@ -1,16 +1,13 @@
 -- Migration 057 : 13 défis spéciaux (type 's') liés aux fêtes haïtiennes
 -- Transactionnelle (BEGIN/COMMIT) + idempotente (ON CONFLICT DO NOTHING)
 --
--- IDs de matières — À VÉRIFIER avant exécution :
---   SELECT id, nom FROM matieres ORDER BY id;
--- Valeurs confirmées par les migrations existantes :
---   9  = Physique          10 = Chimie
---   11 = Sciences expérimentales (nommé "Biologie" dans les anciens fichiers)
---   23 = Littérature        25 = Français
---   29 = EPS                31 = EC
--- Valeurs à confirmer (TODO) :
---   TODO_HIST : matiere_id de "Histoire"
---   TODO_CG   : matiere_id de "Connaissances générales"
+-- IDs de matières (confirmés par SELECT id, nom FROM matieres ORDER BY id) :
+--    9 = Physique          10 = Chimie
+--   11 = Biologie          13 = Histoire d'Haïti
+--   23 = Littérature Haïtienne    25 = Français
+--   31 = Éducation à la Citoyenneté (NS)
+--   21 = Culture Générale (fondamental)   30 = Culture Générale (NS)
+--   33 = Sciences Expérimentales
 --
 -- date_spe :
 --   "MM-DD"         = exactement ce jour
@@ -20,8 +17,6 @@
 --   {"mat": N}        → quiz sur la matière N uniquement
 --   {"mat": [N1,N2]}  → union de N1 et N2
 --   {"mat": 0}        → toutes matières (répartition égale)
---
--- !! REMPLACE TODO_HIST ET TODO_CG PAR LES VRAIS IDs AVANT D'EXÉCUTER !!
 
 BEGIN;
 
@@ -30,12 +25,12 @@ INSERT INTO defis (id, type, palier, nom, description, metrique, cible, filtres,
 -- S01 : Bataille de Vertières (18 novembre)
 ('S01','s',2,'Vertières',
  'Réponds correctement à 10 questions sur l''histoire d''Haïti.',
- 'ans', 10, '{"mat": TODO_HIST}', '11-18'),
+ 'ans', 10, '{"mat": 13}', '11-18'),
 
 -- S02 : Fête de l'Indépendance (1er janvier)
 ('S02','s',2,'Indépendance',
  'Réponds correctement à 10 questions sur l''histoire d''Haïti.',
- 'ans', 10, '{"mat": TODO_HIST}', '01-01'),
+ 'ans', 10, '{"mat": 13}', '01-01'),
 
 -- S03 : Jour des Aïeux (2 janvier)
 ('S03','s',1,'Jour des Aïeux',
@@ -55,12 +50,12 @@ INSERT INTO defis (id, type, palier, nom, description, metrique, cible, filtres,
 -- S06 : Journée mondiale de l'eau (22 mars)
 ('S06','s',1,'Journée de l''eau',
  'Réponds correctement à 10 questions en sciences expérimentales.',
- 'ans', 10, '{"mat": 11}', '03-22'),
+ 'ans', 10, '{"mat": [33, 11]}', '03-22'),
 
 -- S07 : Journée de la Terre (22 avril)
 ('S07','s',1,'Jour de la Terre',
  'Réponds correctement à 10 questions en sciences expérimentales et chimie.',
- 'ans', 10, '{"mat": [11, 10]}', '04-22'),
+ 'ans', 10, '{"mat": [33, 11, 10]}', '04-22'),
 
 -- S08 : Journée mondiale du livre (23 avril)
 ('S08','s',1,'Journée du livre',
@@ -70,7 +65,7 @@ INSERT INTO defis (id, type, palier, nom, description, metrique, cible, filtres,
 -- S09 : Fête du Drapeau haïtien (18 mai)
 ('S09','s',2,'Drapeau haïtien',
  'Réponds correctement à 10 questions sur l''histoire d''Haïti.',
- 'ans', 10, '{"mat": TODO_HIST}', '05-18'),
+ 'ans', 10, '{"mat": 13}', '05-18'),
 
 -- S10 : Rentrée scolaire (1–15 septembre)
 ('S10','s',1,'Rentrée scolaire',
@@ -85,12 +80,12 @@ INSERT INTO defis (id, type, palier, nom, description, metrique, cible, filtres,
 -- S12 : Nuit de Bois Caïman (14 août)
 ('S12','s',2,'Bois Caïman',
  'Réponds correctement à 10 questions sur l''histoire d''Haïti.',
- 'ans', 10, '{"mat": TODO_HIST}', '08-14'),
+ 'ans', 10, '{"mat": 13}', '08-14'),
 
 -- S13 : Journée des Connaissances générales (2 décembre)
 ('S13','s',1,'Connaissances générales',
- 'Réponds correctement à 10 questions de connaissances générales.',
- 'ans', 10, '{"mat": TODO_CG}', '12-02')
+ 'Réponds correctement à 10 questions de culture générale.',
+ 'ans', 10, '{"mat": [21, 30]}', '12-02')
 
 ON CONFLICT (id) DO NOTHING;
 
