@@ -64,7 +64,13 @@
             <template v-else>
               <div v-if="!defisSpeciaux.length" class="vide-msg">Aucun défi spécial aujourd'hui.</div>
               <div v-else class="defis-grid">
-                <DefiCard v-for="(d, i) in defisSpeciaux" :key="d.id" :defi="d" :index="i" :periode="d.periode" @done="rechargerSpeciaux" />
+                <DefiCard
+                  v-for="(d, i) in defisSpeciaux" :key="d.id"
+                  :defi="d" :index="i" :periode="d.periode"
+                  :show-play-btn="true"
+                  @play="jouerDefiSpecial"
+                  @done="rechargerSpeciaux"
+                />
               </div>
             </template>
           </template>
@@ -78,8 +84,13 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { getDefisQuotidiens, getDefisHebdo, getDefisMensuels, getDefisSpeciaux } from '../api/client.js'
+import { useQuizStore } from '../stores/quiz.js'
 import DefiCard from '../components/DefiCard.vue'
+
+const router = useRouter()
+const quiz = useQuizStore()
 
 const TABS_BASE = [
   { key: 'quotidiens', emoji: '🌅', label: 'Quotidiens' },
@@ -131,6 +142,18 @@ async function rechargerSpeciaux() {
   try { defisSpeciaux.value = await getDefisSpeciaux() } catch {}
   chargement.value.speciaux = false
 }
+const joueurEnCours = ref(false)
+async function jouerDefiSpecial(defi) {
+  if (joueurEnCours.value) return
+  joueurEnCours.value = true
+  try {
+    await quiz.demarrerDefiSpecial(defi.id, defi.nom)
+    router.push('/quiz')
+  } catch {
+    joueurEnCours.value = false
+  }
+}
+
 watch(ongletActif, (val) => {
   if (val === 'quotidiens' && !defisQuotidiens.value.length) rechargerQuotidiens()
   if (val === 'hebdo'      && !defisHebdo.value.length)      rechargerHebdo()

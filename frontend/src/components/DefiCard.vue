@@ -14,6 +14,9 @@
       </div>
       <span class="dc-pct-label">{{ defi.progres }} / {{ defi.cible }}</span>
     </div>
+    <button v-if="showPlayBtn && !defi.complete" class="dc-play-btn" @click="$emit('play', defi)">
+      Jouer ce défi
+    </button>
   </div>
 </template>
 
@@ -24,7 +27,10 @@ const props = defineProps({
   defi: { type: Object, required: true },
   periode: { type: String, default: '' },
   index: { type: Number, default: 0 },
+  showPlayBtn: { type: Boolean, default: false },
 })
+
+const emit = defineEmits(['play'])
 
 const PALIER_LABELS = { 1: 'Facile', 2: 'Moyen', 3: 'Difficile' }
 const palierLabel = computed(() => PALIER_LABELS[props.defi.palier] || '')
@@ -119,4 +125,15 @@ const cardStyle = computed(() => ({
 }
 .defi-card--done .dc-bar { background: #10B981; }
 .dc-pct-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+
+.dc-play-btn {
+  margin-top: 0.5rem;
+  width: 100%; padding: 0.55rem 1rem;
+  background: var(--primary); color: #fff;
+  border: none; border-radius: 8px;
+  font-size: 0.82rem; font-weight: 700; cursor: pointer;
+  transition: opacity 0.15s, transform 0.12s;
+}
+.dc-play-btn:hover  { opacity: 0.88; transform: translateY(-1px); }
+.dc-play-btn:active { opacity: 1;    transform: translateY(0); }
 </style>

@@ -34,13 +34,13 @@ INSERT INTO defis (id, type, palier, nom, description, metrique, cible, filtres,
 
 -- S03 : Jour des Aïeux (2 janvier)
 ('S03','s',1,'Jour des Aïeux',
- 'Réponds correctement à 10 questions sur la littérature haïtienne.',
- 'ans', 10, '{"mat": 23}', '01-02'),
+ 'Réponds correctement à 10 questions sur l''histoire d''Haïti.',
+ 'ans', 10, '{"mat": 13}', '01-02'),
 
 -- S04 : Chute de la dictature Duvalier (7 février 1986)
 ('S04','s',2,'7 février 1986',
- 'Réponds correctement à 10 questions sur la citoyenneté et l''éducation civique.',
- 'ans', 10, '{"mat": 31}', '02-07'),
+ 'Réponds correctement à 10 questions sur l''histoire d''Haïti.',
+ 'ans', 10, '{"mat": 13}', '02-07'),
 
 -- S05 : Journée internationale de la Francophonie (20 mars)
 ('S05','s',1,'Francophonie',
@@ -49,13 +49,13 @@ INSERT INTO defis (id, type, palier, nom, description, metrique, cible, filtres,
 
 -- S06 : Journée mondiale de l'eau (22 mars)
 ('S06','s',1,'Journée de l''eau',
- 'Réponds correctement à 10 questions en sciences expérimentales.',
- 'ans', 10, '{"mat": [33, 11]}', '03-22'),
+ 'Réponds correctement à 10 questions en sciences expérimentales et chimie.',
+ 'ans', 10, '{"mat": [33, 10]}', '03-22'),
 
 -- S07 : Journée de la Terre (22 avril)
 ('S07','s',1,'Jour de la Terre',
- 'Réponds correctement à 10 questions en sciences expérimentales et chimie.',
- 'ans', 10, '{"mat": [33, 11, 10]}', '04-22'),
+ 'Réponds correctement à 10 questions en sciences, chimie et géographie.',
+ 'ans', 10, '{"mat": [33, 10, 22, 28]}', '04-22'),
 
 -- S08 : Journée mondiale du livre (23 avril)
 ('S08','s',1,'Journée du livre',

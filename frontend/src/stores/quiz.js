@@ -8,7 +8,7 @@
  */
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { demarrerQuiz, repondreQuiz, terminerQuiz } from '../api/client.js'
+import { demarrerQuiz, demarrerDefi, repondreQuiz, terminerQuiz } from '../api/client.js'
 import { niveauDepuisXp } from '../utils/niveau.js'
 
 // Paliers de série (miroir de _PALIERS_SERIE côté serveur)
@@ -64,6 +64,23 @@ export const useQuizStore = defineStore('quiz', () => {
 
   async function demarrer() {
     const partie       = await demarrerQuiz(chapitreId.value, modeNom.value, nbQuestions.value)
+    partieId.value     = partie.partie_id
+    questions.value    = partie.questions
+    envois             = []
+    indexCourant.value = 0
+    reponses.value     = []
+    resultat.value     = null
+    en_cours.value     = true
+  }
+
+  async function demarrerDefiSpecial(defiId, defiNom, modeNomVal = 'Révision', nbQuestionsVal = 10) {
+    chapitreId.value  = null
+    matiereId.value   = null
+    modeNom.value     = modeNomVal
+    nbQuestions.value = nbQuestionsVal
+    matNom.value      = defiNom
+    chapNom.value     = defiNom
+    const partie       = await demarrerDefi(defiId, modeNomVal, nbQuestionsVal)
     partieId.value     = partie.partie_id
     questions.value    = partie.questions
     envois             = []
@@ -151,6 +168,6 @@ export const useQuizStore = defineStore('quiz', () => {
   return {
     chapitreId, matiereId, modeNom, nbQuestions, matNom, chapNom,
     partieId, questions, indexCourant, reponses, en_cours, resultat,
-    configurer, demarrer, repondre, terminer, reset,
+    configurer, demarrer, demarrerDefiSpecial, repondre, terminer, reset,
   }
 })

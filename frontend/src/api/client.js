@@ -51,6 +51,11 @@ export const utiliserBonusApi = (type, partieId, questionId, dejaElimines = []) 
 export const terminerQuiz = (partieId) =>
   api.post('/quiz/terminer', { partie_id: partieId }).then(r => r.data)
 
+// → { partie_id, questions: […] }  (même forme que demarrerQuiz, pour les défis spéciaux)
+export const demarrerDefi = (defiId, modeNom, nbQuestions = 10) =>
+  api.post('/quiz/demarrer-defi', { defi_id: defiId, mode_nom: modeNom, nb_questions: nbQuestions })
+     .then(r => r.data)
+
 // ─── Utilisateur ──────────────────────────────────────────────────────────────
 export const getProfil = () => api.get('/user/profil').then(r => r.data)
 export const updateProfil = (data) => api.patch('/user/profil', data).then(r => r.data)
