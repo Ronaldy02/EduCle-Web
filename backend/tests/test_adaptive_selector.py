@@ -1,6 +1,9 @@
 """Tests pour adaptive_selector — règle 'Toutes matières' (chapitre_id=0)."""
+import random
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+os.environ.setdefault("SECRET_KEY", "test-secret-key-pour-tests-uniquement-aaaaaaaaaa")
 
 from services.adaptive_selector import selectionner, selectionner_toutes_matieres
 
@@ -52,6 +55,7 @@ def test_repartition_egale_non_divisible():
 
 def test_priorite_jamais_vue():
     """Question jamais vue (poids 10) > questions maîtrisées (poids ~1.9) : tirée plus souvent."""
+    random.seed(42)
     pool = _pool({1: 5})
     # Questions 1-4 : vues, taux=0.9, dernier succès il y a longtemps → poids ~1.9
     # Question 5    : jamais vue                                       → poids 10.0
@@ -68,6 +72,7 @@ def test_priorite_jamais_vue():
 
 def test_question_mal_maitrisee_prioritaire():
     """Question avec taux_reussite=0 doit être tirée plus souvent que taux=1."""
+    random.seed(42)
     pool = _pool({1: 2})
     stats = {
         1: {"nb_affichee": 5, "nb_correcte": 1.0, "last_correct_at": None},
