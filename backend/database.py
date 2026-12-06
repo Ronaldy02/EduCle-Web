@@ -2,12 +2,13 @@
 
 Une session est créée par requête HTTP via la dépendance `get_db`.
 """
+import ssl
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 from typing import Generator
 
 from config import settings
-
 
 
 def _url_pg8000(url: str) -> str:
@@ -24,7 +25,13 @@ def _url_pg8000(url: str) -> str:
     return base + ("?" + "&".join(params) if params else "")
 
 
-engine = create_engine(_url_pg8000(settings.database_url))
+# pg8000 ne lit pas sslmode= dans l'URL — SSL doit être passé via connect_args.
+# Supabase exige SSL sur le pooler (port 6543) et sur la connexion directe (port 5432).
+_ssl_ctx = ssl.create_default_context()
+engine = create_engine(
+    _url_pg8000(settings.database_url),
+    connect_args={"ssl_context": _ssl_ctx},
+)
 
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
