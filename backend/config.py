@@ -33,7 +33,11 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",")]
+        origins = {o.strip() for o in self.cors_origins.split(",") if o.strip()}
+        # FRONTEND_URL est toujours une origine valide (évite de dupliquer la config)
+        if self.frontend_url:
+            origins.add(self.frontend_url.rstrip("/"))
+        return list(origins)
 
 
 settings = Settings()
