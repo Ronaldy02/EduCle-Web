@@ -26,8 +26,11 @@ def _url_pg8000(url: str) -> str:
 
 
 # pg8000 ne lit pas sslmode= dans l'URL — SSL doit être passé via connect_args.
-# Supabase exige SSL sur le pooler (port 6543) et sur la connexion directe (port 5432).
+# Le pooler Supabase (pgBouncer) utilise un certificat auto-signé ; on active SSL
+# sans vérification du certificat (pratique standard pour pg8000+Supabase).
 _ssl_ctx = ssl.create_default_context()
+_ssl_ctx.check_hostname = False
+_ssl_ctx.verify_mode = ssl.CERT_NONE
 engine = create_engine(
     _url_pg8000(settings.database_url),
     connect_args={"ssl_context": _ssl_ctx},
