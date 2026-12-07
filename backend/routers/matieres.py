@@ -64,20 +64,26 @@ _APERCU_TTL = 600  # secondes
 @router.get("/apercu")
 def apercu_public(response: Response, db: Session = Depends(get_db)):
     """Chiffres de la page de connexion (public). Mis en cache 10 min : une seule requête SQL légère."""
+    import sys, traceback as _tb
     maintenant = time.monotonic()
     if _apercu_cache["data"] is None or maintenant - _apercu_cache["t"] > _APERCU_TTL:
-        rows = db.execute(
-            select(Matiere.nom, func.count(Question.id))
-            .join(Chapitre, Chapitre.matiere_id == Matiere.id)
-            .join(Question, Question.chapitre_id == Chapitre.id)
-            .group_by(Chapitre.id, Matiere.nom)
-            .having(func.count(Question.id) >= _MIN_QUESTIONS)
-        ).all()
-        _apercu_cache["data"] = {
-            "matieres": len({nom.strip().casefold() for nom, _ in rows}),
-            "questions": sum(nb for _, nb in rows),
-        }
-        _apercu_cache["t"] = maintenant
+        try:
+            rows = db.execute(
+                select(Matiere.nom, func.count(Question.id))
+                .join(Chapitre, Chapitre.matiere_id == Matiere.id)
+                .join(Question, Question.chapitre_id == Chapitre.id)
+                .group_by(Chapitre.id, Matiere.nom)
+                .having(func.count(Question.id) >= _MIN_QUESTIONS)
+            ).all()
+            _apercu_cache["data"] = {
+                "matieres": len({nom.strip().casefold() for nom, _ in rows}),
+                "questions": sum(nb for _, nb in rows),
+            }
+            _apercu_cache["t"] = maintenant
+        except Exception as exc:
+            print(f"[apercu] DB ERROR: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+            _tb.print_exc(file=sys.stderr)
+            raise
     response.headers["Cache-Control"] = "public, max-age=300"
     return _apercu_cache["data"]
 
