@@ -4,6 +4,14 @@ Une session est créée par requête HTTP via la dépendance `get_db`.
 """
 import ssl
 
+# Vercel bundle scramp < 1.4.4 qui n'a pas make_channel_binding.
+# pg8000 >= 1.21 l'appelle systématiquement en mode SSL.
+# On ajoute un shim qui retourne None pour désactiver le channel binding
+# (compatible avec SCRAM-SHA-256 standard, sans -PLUS).
+import scramp as _scramp
+if not hasattr(_scramp, 'make_channel_binding'):
+    _scramp.make_channel_binding = lambda _cb_type, _ssl_sock: None
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 from typing import Generator
