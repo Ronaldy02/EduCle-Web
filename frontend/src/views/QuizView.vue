@@ -609,7 +609,7 @@ const dcRingOffset = computed(() => {
 })
 
 onMounted(async () => {
-  if (!quizStore.chapitreId) { router.replace('/'); return }
+  if (quizStore.chapitreId == null) { router.replace('/'); return }
   await quizStore.demarrer()
   try {
     const n = await getNiveau()
