@@ -12,7 +12,7 @@ import scramp as _scramp
 if not hasattr(_scramp, 'make_channel_binding'):
     _scramp.make_channel_binding = lambda _cb_type, _ssl_sock: None
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 from typing import Generator
 
@@ -43,6 +43,14 @@ engine = create_engine(
     _url_pg8000(settings.database_url),
     connect_args={"ssl_context": _ssl_ctx},
 )
+
+# Force UTF-8 sur chaque connexion pg8000 : pgBouncer ne garantit pas la négociation
+# de l'encodage au démarrage, ce qui cause des mojibake (é → Ã©) sur les accents.
+@event.listens_for(engine, "connect")
+def _set_utf8(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("SET client_encoding TO 'UTF8'")
+    cursor.close()
 
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
